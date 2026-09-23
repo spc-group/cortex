@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import * as zarr from "zarrita";
 import { expect, describe, beforeEach, afterEach, it } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, within } from "@testing-library/react";
 
 import { useDatasets } from "./dataset";
 import { TiledProvider } from "../tiled";
@@ -12,11 +12,18 @@ beforeEach(async () => {
   const zmap = new Map();
   root = zarr.root(zmap);
   await zarr.create(root);
-  await zarr.create(root.resolve("spam"), {
+  const spamZarray = await zarr.create(root.resolve("spam"), {
     data_type: "int32",
     shape: [11],
     chunk_shape: [11],
   });
+  zarr.set(spamZarray, [1], 25);
+  const spamtsZarray = await zarr.create(root.resolve("ts_spam"), {
+    data_type: "int32",
+    shape: [11],
+    chunk_shape: [11],
+  });
+  zarr.set(spamtsZarray, [1], 300);
   const zarray = await zarr.create(root.resolve("eggs"), {
     data_type: "int32",
     shape: [11, 24, 32],
@@ -25,6 +32,11 @@ beforeEach(async () => {
   for (let i = 0; i < zarray.shape[0]; i++) {
     zarr.set(zarray, [i, null, null], i);
   }
+  await zarr.create(root.resolve("ts_eggs"), {
+    data_type: "int32",
+    shape: [11],
+    chunk_shape: [11],
+  });
 });
 
 afterEach(() => {
@@ -46,9 +58,16 @@ describe("the useDatasets() hook", () => {
             ds?.values.data != null
               ? Array.from(ds.values.data as number[])
               : null;
+          const ts =
+            ds?.timestamps?.data != null
+              ? Array.from(ds.timestamps.data as number[])
+              : null;
           return (
             <div key={name}>
-              <span>{name}</span>: <span>{JSON.stringify(arr)}</span>
+              <span>{name}</span>:{" "}
+              <span data-testid="values">{JSON.stringify(arr)}</span>
+              <span>{name}</span>:{" "}
+              <span data-testid="timestamps">{JSON.stringify(ts)}</span>
             </div>
           );
         })}
@@ -74,8 +93,32 @@ describe("the useDatasets() hook", () => {
       </TiledProvider>,
     );
     await screen.findByText("Loading: false");
-    expect(screen.getByText("spam")).toBeInTheDocument();
-    await screen.findByText(/\[(\d+,\s*){10}\d+\]/);
+    const valsElement = screen.getByTestId("values");
+    expect(valsElement).toBeInTheDocument();
+    await within(valsElement).findByText("[0,25,0,0,0,0,0,0,0,0,0]");
+  });
+  it("loads timestamps", async () => {
+    const sources = {
+      spam: {
+        name: "spam",
+        path: "spam",
+        timestampPath: null,
+        dataKey: {
+          dtype: "number",
+          shape: [11],
+          source: "",
+        },
+      },
+    };
+    render(
+      <TiledProvider zarrRoot={root} uri="http://localhost:0">
+        <MockComponent sources={sources} />
+      </TiledProvider>,
+    );
+    await screen.findByText("Loading: false");
+    const timestampsElement = screen.getByTestId("timestamps");
+    expect(timestampsElement).toBeInTheDocument();
+    await within(timestampsElement).findByText("[0,300,0,0,0,0,0,0,0,0,0]");
   });
   it("reduces a 3D dataset", async () => {
     const sources = {
@@ -96,9 +139,10 @@ describe("the useDatasets() hook", () => {
       </TiledProvider>,
     );
     await screen.findByText("Loading: false");
-    expect(screen.getByText("eggs")).toBeInTheDocument();
-    // Make sure there are only 11 numbers in the resulting array
-    await screen.findByText(/\[(\d+,\s*){10}\d+\]/);
-    // await screen.findByText(/Blah/);
+    const valsElement = screen.getByTestId("values");
+    expect(valsElement).toBeInTheDocument();
+    await within(valsElement).findByText(
+      "[0,768,1536,2304,3072,3840,4608,5376,6144,6912,7680]",
+    );
   });
 });

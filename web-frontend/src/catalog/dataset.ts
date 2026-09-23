@@ -85,7 +85,9 @@ export const useDatasets = (sources: {
     }
     // Asynchronous inner function to do the network I/O
     const getArray = async (name: string, source: DataSource) => {
-      let arr;
+      let arr, tsArr;
+      const path = source.path;
+      const tsPath = path.replace(/([^/]+)$/, "ts_$&");
       if (root == null) {
         const err = new Error(
           "TiledProvider is not configured correctly. No zarr root.",
@@ -94,25 +96,39 @@ export const useDatasets = (sources: {
         return;
       }
       try {
-        arr = await backOff(() => zarr.open.v3(root.resolve(source.path)));
+        arr = await backOff(() => zarr.open.v3(root.resolve(path)));
       } catch (err) {
         setError(err as Error);
         return;
       }
+      try {
+        tsArr = await backOff(() => zarr.open.v3(root.resolve(tsPath)), {
+          retry: (e) => e?.name !== "NodeNotFoundError",
+        });
+      } catch {
+        tsArr = null;
+      }
       if (arr instanceof zarr.Array) {
         // Stash the new zarr array object for later use
         setZarrays((prev) => {
-          return { ...prev, [source.path]: arr };
+          return { ...prev, [path]: arr };
         });
       } else {
-        throw new Error(`${source.path} is not a zarr Array`);
+        throw new Error(`${path} is not a zarr Array`);
+      }
+      if (tsArr instanceof zarr.Array) {
+        // Stash the new timestamps zarr array object for later use
+        setZarrays((prev) => {
+          return { ...prev, [tsPath]: tsArr };
+        });
       }
       // Clear out any old data
       setDatasets((prev) => {
         if (!Object.keys(prev).includes(name)) {
+          const dsShape = (arr?.shape ?? []).slice(0, 1);
           const newDataset = {
-            values: ndarray([], [arr.shape[0]]),
-            timestamps: ndarray([], [arr.shape[0]]),
+            values: ndarray([], dsShape),
+            timestamps: tsArr == null ? null : ndarray([], dsShape),
           };
           return { ...prev, [name]: newDataset };
         } else {
@@ -134,7 +150,7 @@ export const useDatasets = (sources: {
               if (msg?.type === "array-ref" || msg?.type === "table-data") {
                 // Remove the cached zarray so it will get re-fetched
                 setZarrays((prev) => {
-                  return { ...prev, [source.path]: undefined };
+                  return { ...prev, [path]: undefined };
                 });
               }
             })
@@ -217,13 +233,16 @@ export const useDatasets = (sources: {
   // Load array data through zarr
   useEffect(() => {
     for (const [name, source] of Object.entries(sources)) {
+      const path = source.path;
+      const tsPath = path.replace(/([^/]+)$/, "ts_$&");
       // Sort out the details of the ROI
       const roi = source?.roi;
       const arrayName = source.path;
       const datasetName = name;
       // Get the (possibly filled with nulls) dataset
-      const ds = datasets?.[datasetName]?.values;
-      const zarray = zarrays?.[source.path];
+      const ds = datasets?.[datasetName];
+      const zarray = zarrays?.[path];
+      const tsZarray = zarrays?.[tsPath];
       // First decide if there's anything to do
       if (zarray == null) {
         continue;
@@ -231,7 +250,8 @@ export const useDatasets = (sources: {
       if (ds == null) {
         continue;
       }
-      if (ds.data.length === zarray.shape[0]) {
+      if (ds.values.data.length === zarray.shape[0]) {
+        // We already have all the data
         continue;
       }
       // Decide which slices to get
@@ -244,8 +264,8 @@ export const useDatasets = (sources: {
       } else {
         // Multi-dimensional array, break into pieces and reduce
         const blockSize = 20;
-        start = ds.data.length;
-        stop = Math.min(ds.data.length + blockSize, zarray.shape[0]);
+        start = ds.values.data.length;
+        stop = Math.min(ds.values.data.length + blockSize, zarray.shape[0]);
       }
       let extraDims;
       if (roi != null) {
@@ -273,12 +293,29 @@ export const useDatasets = (sources: {
       }
       // Asynchronous inner function to get the next block
       const getSlice = async () => {
-        const doGet = () => {
+        const doGet = (
+          zarray: ZArray,
+          start: number,
+          stop: number,
+          extraDims: number[] = [],
+        ) => {
           return ndzarr.get(zarray, [zarr.slice(start, stop), ...extraDims]);
         };
-        let result;
+        let result, timestamps;
         try {
-          result = await backOff(() => doGet());
+          result = await backOff(() => doGet(zarray, start, stop, extraDims));
+        } catch (err) {
+          console.error(err);
+          throw err;
+          setError(err as Error);
+          return;
+        }
+        // Get timestamps
+        try {
+          timestamps =
+            tsZarray == null
+              ? null
+              : await backOff(() => doGet(tsZarray, start, stop));
         } catch (err) {
           console.error(err);
           throw err;
@@ -288,22 +325,22 @@ export const useDatasets = (sources: {
         // Reduce dimensions for multi-dimension arrays
         setDatasets((prevDatasets) => {
           const prevDataset = prevDatasets[datasetName];
-          const ds = prevDataset.values;
-          let newNdarray;
-          if (
+          const ds = prevDataset;
+          let newNdarray, newTimestamps;
+          const isFull1D =
             result.dimension === 1 &&
-            JSON.stringify(result.shape) === JSON.stringify(zarray.shape)
-          ) {
+            JSON.stringify(result.shape) === JSON.stringify(zarray.shape);
+          if (isFull1D) {
             // A full result, so just replace the array wholesale
             newNdarray = result.lo(0) as ndarray.NdArray;
           } else {
             // Update the rolling results array for each of the slices
-            newNdarray = ds.lo(0); // Need a new object to return to react
+            newNdarray = ds.values.lo(0); // Need a new object to return to react
             newNdarray = ndarray(
-              ds.data,
+              ds.values.data,
               [zarray.shape[0]],
-              ds.stride,
-              ds.offset,
+              ds.values.stride,
+              ds.values.offset,
             );
             for (let i = 0; i < stop - start; i++) {
               const sliceData = result.lo(i).hi(1) as ndarray.NdArray;
@@ -311,7 +348,21 @@ export const useDatasets = (sources: {
               newNdarray.set(i + start, sliceSum);
             }
           }
-          const newDataset = { ...prevDataset, values: newNdarray };
+          const newDataset: Dataset = { ...prevDataset, values: newNdarray };
+          const hasTimestamps =
+            timestamps != null && ds.timestamps != null && tsZarray != null;
+          if (isFull1D && hasTimestamps) {
+            newTimestamps = (timestamps as ndarray.NdArray).lo(0);
+          } else if (hasTimestamps) {
+            newTimestamps = ds.timestamps?.lo(0); // Need a new object to return to react
+            newTimestamps = ndarray(
+              ds?.timestamps?.data ?? [],
+              [tsZarray.shape[0]],
+              ds?.timestamps?.stride,
+              ds?.timestamps?.offset,
+            );
+          }
+          if (newTimestamps != null) newDataset["timestamps"] = newTimestamps;
           return { ...prevDatasets, [datasetName]: newDataset };
         });
       };
