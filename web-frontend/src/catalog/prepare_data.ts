@@ -177,7 +177,6 @@ const applyGradient = cwise({
  * @param operation - How to apply the reference data to the signal.
  * @param options - Additional steps to take when preparing the data.
  */
-
 export function prepareYData(
   xdata: Dataset | null,
   sdata: Dataset | null,
@@ -247,3 +246,38 @@ export function prepareYData(
   }
   return ydata;
 }
+
+/**
+ * Convert an auxillary dataset to match a reference dataset.
+ *
+ * If the datasets already match in shape, *auxData* will be returned
+ * as-is. Otherwise, timestamps will be used to interpolate *auxData*
+ * to match *refData*.
+ *
+ * @param auxData - The target data to be converted.
+ * @param refData - The dataset to which *auxData* will be aligned.
+ */
+export const prepareAuxData = (
+  auxData: Dataset | null,
+  refData: Dataset | null,
+): [Dataset, Error | null] => {
+  // Guard clauses to make sure there's actually something to prepare
+  if (auxData == null || refData == null) return [null, null];
+
+  const alreadyAligned =
+    JSON.stringify(auxData.values.shape) ===
+    JSON.stringify(refData.values.shape);
+  if (alreadyAligned) return [auxData, null];
+
+  if (auxData.timestamps == null || refData.timestamps == null) {
+    return [
+      auxData,
+      new Error(
+        "Timestamps not available on all datasets, cannot prepare auxillary data.",
+      ),
+    ];
+  }
+  // Guards have all passed, now we do the real processing
+  // TBD!!
+  return [auxData, Error("shape mistmatch interpolation not yet supported")];
+};

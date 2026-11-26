@@ -2,7 +2,7 @@ import { expect, describe, it } from "vitest";
 import unpack from "ndarray-unpack";
 import ndarray from "ndarray";
 
-import { prepareYData } from "./prepare_data";
+import { prepareYData, prepareAuxData } from "./prepare_data";
 import { Operation } from "./types";
 
 describe("the prepareYData() function", () => {
@@ -66,5 +66,27 @@ describe("the prepareYData() function", () => {
     });
     const smallestCommonShape = [2];
     expect(result?.shape).toEqual(smallestCommonShape);
+  });
+});
+
+describe("the prepareAuxData() function", () => {
+  it("returns equally-shaped datasets as is", () => {
+    const xData = { values: ndarray([], [3]) };
+    const yData = { values: ndarray([], [3]) };
+    const [newXData, err] = prepareAuxData(xData, yData);
+    expect(newXData).toBe(xData);
+    expect(err).toBe(null);
+  });
+  it("returns an error if timestamps are missing", () => {
+    const xData = { values: ndarray([], [4]) };
+    const yData = { values: ndarray([], [3]) };
+    const [newXData, err] = prepareAuxData(xData, yData);
+    expect(newXData).toBe(xData);
+    expect(err).toBeInstanceOf(Error);
+  });
+  it("handles null datasets", () => {
+    const [newXData, err] = prepareAuxData(null, null);
+    expect(newXData).toBeNull();
+    expect(err).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import ndarray from "ndarray";
 import type { NdArray } from "ndarray";
 
 import { LinePlot, FramePlot, SpectraPlot, GridPlot } from "../plots";
-import { prepareYData } from "./prepare_data";
+import { prepareYData, prepareAuxData } from "./prepare_data";
 import { LiveBadge } from "./live_badge";
 import { useMetadata, useArrayZ, useArrayData } from "../tiled";
 import { axisLabels } from "./axis_labels";
@@ -159,9 +159,12 @@ export const RunPlots = ({ run }: { run: Run }) => {
   const lineDatasets = lineInfos
     .map((info: LineInfo, i: number) => {
       if (info.s == null) return null;
-      const xData = info.x != null ? datasets?.[sourceToID(info.x)] : null;
+      let xData = info.x != null ? datasets?.[sourceToID(info.x)] : null;
       const sData = info.s != null ? datasets?.[sourceToID(info.s)] : null;
-      const rData = info.r != null ? datasets?.[sourceToID(info.r)] : null;
+      let rData = info.r != null ? datasets?.[sourceToID(info.r)] : null;
+      // Interpolate data if shapes don't match
+      if (xData != null) [xData] = prepareAuxData(xData, sData);
+      if (rData != null) [rData] = prepareAuxData(rData, sData);
       return {
         x: xData?.values ?? null,
         y: prepareYData(xData, sData, rData, info?.operation ?? null, {
