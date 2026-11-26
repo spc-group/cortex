@@ -24,15 +24,28 @@ beforeEach(async () => {
     chunk_shape: [11],
   });
   zarr.set(spamtsZarray, [1], 300);
-  const zarray = await zarr.create(root.resolve("eggs"), {
+  const eggszarray = await zarr.create(root.resolve("eggs"), {
     data_type: "int32",
     shape: [11, 24, 32],
     chunk_shape: [1, 24, 32],
   });
-  for (let i = 0; i < zarray.shape[0]; i++) {
-    zarr.set(zarray, [i, null, null], i);
+  for (let i = 0; i < eggszarray.shape[0]; i++) {
+    zarr.set(eggszarray, [i, null, null], i);
   }
   await zarr.create(root.resolve("ts_eggs"), {
+    data_type: "int32",
+    shape: [11],
+    chunk_shape: [11],
+  });
+  const neweggsZarray = await zarr.create(root.resolve("neweggs"), {
+    data_type: "int32",
+    shape: [11, 1, 24, 32],
+    chunk_shape: [1, 1, 24, 32],
+  });
+  for (let i = 0; i < neweggsZarray.shape[0]; i++) {
+    zarr.set(neweggsZarray, [i, null, null, null], i);
+  }
+  await zarr.create(root.resolve("ts_neweggs"), {
     data_type: "int32",
     shape: [11],
     chunk_shape: [11],
@@ -143,6 +156,42 @@ describe("the useDatasets() hook", () => {
     expect(valsElement).toBeInTheDocument();
     await within(valsElement).findByText(
       "[0,768,1536,2304,3072,3840,4608,5376,6144,6912,7680]",
+    );
+  });
+  it("reduces a 4D dataset", async () => {
+    // Newer datasets have an extra dimension for taking multiple
+    // collections for bluesky event
+    // Example UID in Tiled: 8b0a1b10-d155-4d60-8909-cee4c58d4bac
+    const sources = {
+      eggs: {
+        name: "neweggs",
+        path: "neweggs",
+        timestampPath: null,
+        roi: {
+          name: "someROI",
+          uid: "1234",
+          x0: 5,
+          x1: 10,
+          y0: 10,
+          y1: 15,
+        },
+        dataKey: {
+          dtype: "array",
+          shape: [11, 1, 24, 32],
+          source: "",
+        },
+      },
+    };
+    render(
+      <TiledProvider zarrRoot={root} uri="http://localhost:0">
+        <MockComponent sources={sources} />
+      </TiledProvider>,
+    );
+    await screen.findByText("Loading: false");
+    const valsElement = screen.getByTestId("values");
+    expect(valsElement).toBeInTheDocument();
+    await within(valsElement).findByText(
+      "[0,25,50,75,100,125,150,175,200,225,250]",
     );
   });
 });
