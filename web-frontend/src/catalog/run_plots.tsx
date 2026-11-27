@@ -315,7 +315,7 @@ export function ArrayPlots({
   evPerBin?: number;
 }) {
   const arrayPath = source.path;
-  const [activeFrame, setActiveFrame] = useState(0);
+  const [activeFrames, setActiveFrames] = useState<number[]>([]);
   const [autoFrame, setAutoFrame] = useState(true);
   const [viewMode, setViewMode] = useState<"frame" | "spectra">(
     evPerBin == null ? "frame" : "spectra",
@@ -325,12 +325,28 @@ export function ArrayPlots({
   const isLoadingFrame = false;
   const { arr: zarray, streamingState } = useArrayZ(arrayPath);
 
+  const setActiveFrame = (dim: number, newFrame: number) => {
+    if (newFrame !== activeFrames[dim]) {
+      const newFrames = [
+        ...activeFrames.slice(0, dim),
+        newFrame,
+        ...activeFrames.slice(dim + 1),
+      ];
+      setActiveFrames(newFrames);
+    }
+  };
+  const nDims = zarray?.shape.length ?? 2;
   // Use the last frame if one has not been explicitely set
-  const lastFrame = (zarray?.shape?.[0] ?? 1) - 1;
-  if (autoFrame && activeFrame != lastFrame) {
-    setActiveFrame(lastFrame);
+  const lastFrames = [...Array(nDims - 2).keys()].map(
+    (i) => (zarray?.shape?.[i] ?? 1) - 1,
+  );
+  if (
+    autoFrame &&
+    JSON.stringify(activeFrames) !== JSON.stringify(lastFrames)
+  ) {
+    setActiveFrames(lastFrames);
   }
-  const frame = useArrayData(arrayPath, activeFrame);
+  const frame = useArrayData(arrayPath, activeFrames);
 
   if (frame != null) {
     previousFrame.current = frame;
@@ -400,23 +416,7 @@ export function ArrayPlots({
     <div>
       <h3>{source.name ?? source.path}</h3>
       <div>
-        <label className="input w-130">
-          <span className="label">Current frame</span>
-          <span>{activeFrame}</span>
-          <input
-            type="range"
-            min={0}
-            max={lastFrame}
-            value={activeFrame}
-            onChange={(e) => {
-              setAutoFrame(false);
-              setActiveFrame(Number(e.target.value));
-            }}
-            className="range"
-            step="1"
-          />
-          <span>{lastFrame}</span>
-        </label>
+        <span className="label">Current frames</span>
         <label className="label px-2">
           <input
             type="checkbox"
@@ -428,6 +428,30 @@ export function ArrayPlots({
           />
           Spectra
         </label>
+
+        {activeFrames.map((activeFrame, idx) => {
+          const lastFrame = lastFrames[idx];
+          return lastFrame === 0 ? (
+            <></>
+          ) : (
+            <div key={`frame-slider-${idx}`}>
+              <span>{activeFrame}</span>
+              <input
+                type="range"
+                min={0}
+                max={lastFrame}
+                value={activeFrame}
+                onChange={(e) => {
+                  setAutoFrame(false);
+                  setActiveFrame(idx, Number(e.target.value));
+                }}
+                className="range"
+                step="1"
+              />
+              <span>{lastFrame}</span>
+            </div>
+          );
+        })}
         <div className="m-2 inline">
           <LiveBadge readyState={streamingState} />
         </div>

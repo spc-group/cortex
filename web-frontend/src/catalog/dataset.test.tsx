@@ -170,6 +170,7 @@ describe("the useDatasets() hook", () => {
         roi: {
           name: "someROI",
           uid: "1234",
+          isActive: true,
           x0: 5,
           x1: 10,
           y0: 10,

@@ -97,7 +97,11 @@ beforeEach(async () => {
 });
 
 describe("the useArrayData() hook", () => {
-  const MockComponent = ({ slice }: { slice?: null | number | zarr.Slice }) => {
+  const MockComponent = ({
+    slice,
+  }: {
+    slice?: (number | zarr.Slice)[] | null;
+  }) => {
     const array = useArrayData("spam", slice);
     return (
       <>
@@ -117,7 +121,7 @@ describe("the useArrayData() hook", () => {
   it("loads a single slice", async () => {
     render(
       <TiledProvider zarrRoot={root}>
-        <MockComponent slice={3} />
+        <MockComponent slice={[3]} />
       </TiledProvider>,
     );
     await screen.findByText("Length: 768");
@@ -125,7 +129,7 @@ describe("the useArrayData() hook", () => {
   it("loads multiple slices", async () => {
     render(
       <TiledProvider zarrRoot={root}>
-        <MockComponent slice={zarr.slice(2, 4)} />
+        <MockComponent slice={[zarr.slice(2, 4)]} />
       </TiledProvider>,
     );
     await screen.findByText("Length: 1536");

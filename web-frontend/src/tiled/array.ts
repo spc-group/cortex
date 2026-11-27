@@ -82,7 +82,7 @@ export const useArrayZ = (path: string) => {
  */
 export const useArrayData = (
   path: string,
-  slice?: number | zarr.Slice | null,
+  slices?: Array<number | zarr.Slice> | null,
 ) => {
   const { arr: zArr } = useArrayZ(path);
   const [arrData, setArrData] = useState<ndarray.NdArray | undefined>(
@@ -95,15 +95,19 @@ export const useArrayData = (
       if (zArr == null) return;
       if (zArr.shape[0] === 0) return;
       // Check for a database/API race condition
-      const outOfBounds =
-        typeof slice === "number" ? slice >= zArr?.shape[0] : false;
-      if (outOfBounds) return;
+      if (slices != null) {
+        for (const slice of slices) {
+          const outOfBounds =
+            typeof slice === "number" ? slice >= zArr?.shape[0] : false;
+          if (outOfBounds) return;
+        }
+      }
       // Update the array data from the API
-      const slc = slice == null ? null : [slice, null, null];
+      const slc = slices == null ? null : [...slices, null, null];
       const arrData = await ndzarr.get(zArr, slc);
       setArrData(fromBigIntArray(arrData as NumericNdArray));
     };
     getData().catch(console.error);
-  }, [zArr, slice]);
+  }, [zArr, slices]);
   return arrData;
 };

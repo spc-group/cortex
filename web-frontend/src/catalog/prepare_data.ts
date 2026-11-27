@@ -260,7 +260,7 @@ export function prepareYData(
 export const prepareAuxData = (
   auxData: Dataset | null,
   refData: Dataset | null,
-): [Dataset, Error | null] => {
+): [Dataset | null, Error | null] => {
   // Guard clauses to make sure there's actually something to prepare
   if (auxData == null || refData == null) return [null, null];
 

@@ -71,15 +71,15 @@ describe("the prepareYData() function", () => {
 
 describe("the prepareAuxData() function", () => {
   it("returns equally-shaped datasets as is", () => {
-    const xData = { values: ndarray([], [3]) };
-    const yData = { values: ndarray([], [3]) };
+    const xData = { values: ndarray([], [3]), timestamps: null };
+    const yData = { values: ndarray([], [3]), timestamps: null };
     const [newXData, err] = prepareAuxData(xData, yData);
     expect(newXData).toBe(xData);
     expect(err).toBe(null);
   });
   it("returns an error if timestamps are missing", () => {
-    const xData = { values: ndarray([], [4]) };
-    const yData = { values: ndarray([], [3]) };
+    const xData = { values: ndarray([], [4]), timestamps: ndarray([], [3]) };
+    const yData = { values: ndarray([], [3]), timestamps: ndarray([], [3]) };
     const [newXData, err] = prepareAuxData(xData, yData);
     expect(newXData).toBe(xData);
     expect(err).toBeInstanceOf(Error);
