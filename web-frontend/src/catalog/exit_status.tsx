@@ -20,24 +20,24 @@ export const ExitStatus = ({ status }: { status?: string }) => {
         </span>
       );
       break;
-    case "failure":
+    case "fail":
       return (
         <span className="text-error">
-          <ExclamationCircleIcon className="size-4 inline" /> Failure
+          <ExclamationCircleIcon className="size-4 inline" /> Failed
         </span>
       );
       break;
     case null:
     case undefined:
-      return <span>Pending…</span>;
+      return (
+        <>
+          <span className="loading loading-ring loading-sm"></span>
+          <span>Pending</span>
+        </>
+      );
       break;
     default:
       return <span>{status}</span>;
       break;
   }
 };
-
-//  case "success":
-//   statusElement = (<div className="badge badge-dash badge-success"><CheckIcon className="size-4 inline" />Success</div>);
-// case "aborted":
-//   statusElement = (<div className="badge badge-dash badge-success"><CheckIcon className="size-4 inline" />Success</div>);

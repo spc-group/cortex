@@ -48,6 +48,12 @@ export function RunDetail() {
             <div>Sample: {run.metadata.start?.sample_name}</div>
           </li>
           <li className="list-row py-2">
+            <div>Scan name: {run.metadata.start?.scan_name}</div>
+          </li>
+          <li className="list-row py-2">
+            <div>Plan name: {run.metadata.start?.plan_name}</div>
+          </li>
+          <li className="list-row py-2">
             <div>
               Exit status:{" "}
               <ExitStatus status={run.metadata?.stop?.exit_status} />

@@ -35,7 +35,7 @@ export const allColumns: Column[] = [
     query: {
       type: "eq",
       key: "stop.exit_status",
-      options: ["success", "abort", "failed"],
+      options: ["success", "abort", "fail"],
     },
   },
   {
