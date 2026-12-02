@@ -34,7 +34,7 @@ describe("getSearch() API call", () => {
         sortField: null,
         filters: filters,
       },
-      { client },
+      { restClient: client },
     );
     expect(data.length).toEqual(1);
     expect(data[0].attributes.metadata.start.uid).toEqual("58839482");

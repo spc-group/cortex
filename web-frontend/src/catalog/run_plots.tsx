@@ -3,14 +3,14 @@ import {
   ExclamationTriangleIcon,
   CircleStackIcon,
 } from "@heroicons/react/24/solid";
-import { useState, useRef } from "react";
+import { useState, useRef, useContext } from "react";
 import ndarray from "ndarray";
 import type { NdArray } from "ndarray";
 
 import { LinePlot, FramePlot, SpectraPlot, GridPlot } from "../plots";
 import { prepareYData, prepareAuxData } from "./prepare_data";
 import { LiveBadge } from "./live_badge";
-import { useMetadata, useArrayZ, useArrayData } from "../tiled";
+import { useMetadata, useArrayZ, useArrayData, TiledContext } from "../tiled";
 import { axisLabels } from "./axis_labels";
 import type { Run, RunMetadata, DataSource, LineInfo } from "./types";
 import type { ROI, ROIUpdate, LineData } from "../plots";
@@ -49,6 +49,7 @@ const sourceSignalName = (source: DataSource): string => {
  */
 export const RunPlots = ({ run }: { run: Run }) => {
   const uid = run.uid;
+  const servers = useContext(TiledContext);
   const [lineInfos, setLineInfos] = useState<LineInfo[]>([]);
 
   // ROIs let us crop area detector frames and plot their sum
@@ -101,7 +102,7 @@ export const RunPlots = ({ run }: { run: Run }) => {
   };
 
   // Retrieve metadata and data keys for this dataset
-  const { metadata } = useMetadata<RunMetadata>(uid);
+  const { metadata } = useMetadata<RunMetadata>(uid, servers.runs);
 
   /**
    * Come up with a unique ID for this dataset, including ROI
@@ -132,7 +133,7 @@ export const RunPlots = ({ run }: { run: Run }) => {
     isLoading: isLoadingData,
     readyState,
     error,
-  } = useDatasets(sources);
+  } = useDatasets(sources, servers.runs);
   let plotTitle: string;
   let plotSubtitle: string;
   if (uid === undefined) {

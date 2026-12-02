@@ -1,9 +1,7 @@
 import { tableFromIPC } from "apache-arrow";
 import { decode, decodeAsync } from "@msgpack/msgpack";
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 import useWebSocket from "react-use-websocket";
-
-import { WebSocketContext } from "./context";
 
 type RawMsgPack = {
   payload?: Uint8Array;
@@ -11,8 +9,10 @@ type RawMsgPack = {
   type?: string;
 };
 
-// Convert a msgpack payload into its native object equivalent
-// @param encoded - The msgpack'd binary data that will be encoded.
+/**
+ * Convert a msgpack payload into its native object equivalent
+ * @param encoded - The msgpack'd binary data that will be encoded.
+ */
 export const decodeMsgPack = async (encoded: Blob) => {
   let decoded: RawMsgPack;
   if (encoded == null) {
@@ -34,7 +34,7 @@ export const decodeMsgPack = async (encoded: Blob) => {
   return decoded;
 };
 
-// Decode a msgpack formatted blob into a javascript object
+/** Decode a msgpack formatted blob into a javascript object. */
 export const useDecodeBlob = (
   blob: Blob | null,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,9 +51,13 @@ export const useDecodeBlob = (
   }, [blob, setDecoded]);
 };
 
-export const useTiledWebSocket = <T>(path: string) => {
-  const wsRoot = useContext(WebSocketContext);
-  const wsUrl = `${wsRoot}/${path}?envelope_format=msgpack`;
+export const useTiledWebSocket = <T>(
+  path: string,
+  server: { websocketsUri: string; path: string },
+) => {
+  const wsRoot = server.websocketsUri;
+  const prefix = server.path;
+  const wsUrl = `${wsRoot}${prefix}/${path}?envelope_format=msgpack`;
   const { lastMessage, readyState } = useWebSocket<T>(wsUrl, {
     retryOnError: true,
     reconnectAttempts: 10,

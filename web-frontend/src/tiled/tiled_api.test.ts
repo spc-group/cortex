@@ -6,7 +6,7 @@ import { tableFromArrays } from "apache-arrow";
 import { mockUrl } from "../mocks/tiled";
 import apiInfo from "../mocks/api_info.json";
 
-import { getApiInfo, getDataKeys, getTableData, getStreams } from "./tiled_api";
+import { getApiInfo, getTableData, getStreams } from "./tiled_api";
 
 let client: AxiosInstance;
 beforeEach(() => {
@@ -16,20 +16,8 @@ beforeEach(() => {
 describe("getApiInfo() function", () => {
   // HTTP responses defined in './mocks/tiled.ts'
   it("calls the API", async () => {
-    const response = await getApiInfo({ client });
+    const response = await getApiInfo({ restClient: client });
     expect(response).toEqual(apiInfo);
-  });
-});
-
-describe("getDataKeys() function", () => {
-  // HTTP responses defined in './mocks/tiled.ts'
-  it("gets data keys for a given run", async () => {
-    const uid = "b68c7712-cb05-47f4-8e25-11cb05cc2cd5";
-    const stream = "primary";
-    const dataKeys = await getDataKeys(uid, stream, { client });
-    expect(dataKeys["It-net_current"].source).toEqual(
-      "derived://It-net_current",
-    );
   });
 });
 
@@ -37,9 +25,7 @@ describe("getTableData() function", () => {
   it("loads full table", async () => {
     const data = await getTableData(
       "b68c7712-cb05-47f4-8e25-11cb05cc2cd5/primary",
-      undefined,
-      undefined,
-      { client },
+      { restClient: client },
     );
     const expectedTable = tableFromArrays({
       seq_num: [1, 2],
@@ -47,19 +33,19 @@ describe("getTableData() function", () => {
       sim_motor_2: [-100, 100],
       ts_sim_motor_2: [1747085782.032349, 1747085783.233922],
     });
-    expect(data.toArray()).toEqual(expectedTable.toArray());
+    expect(data?.toArray()).toEqual(expectedTable.toArray());
   });
 });
 
 describe("getStreams()", () => {
   it("gets top level streams data", async () => {
-    const streams = await getStreams("new_run", { client });
+    const streams = await getStreams("new_run", { restClient: client });
     expect(Object.keys(streams)).toEqual(["primary"]);
     expect(streams["primary"].key).toEqual("primary");
     expect(streams["primary"].key).toEqual("primary");
   });
   it("includes stream metadata", async () => {
-    const streams = await getStreams("new_run", { client });
+    const streams = await getStreams("new_run", { restClient: client });
     const stream = streams.primary;
     expect(stream.key).toEqual("primary");
     expect(Object.keys(stream.data_keys)).toContain("sim_motor_2");
@@ -75,7 +61,7 @@ describe("getStreams()", () => {
     expect(stream.specs.length).toEqual(2);
   });
   it("navigates the legacy 'streams' namespace", async () => {
-    const streams = await getStreams("legacy_run", { client });
+    const streams = await getStreams("legacy_run", { restClient: client });
     expect(Object.keys(streams)).toEqual(["primary"]);
     expect(streams["primary"].key).toEqual("primary");
     expect(streams["primary"].ancestors).toEqual([

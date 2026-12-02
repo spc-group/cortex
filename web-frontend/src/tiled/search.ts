@@ -1,11 +1,11 @@
-import { useRef } from "react";
+import { useRef, useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReadyState } from "react-use-websocket";
 import type { AxiosInstance } from "axios";
+import { TiledContext } from ".";
 
 import type { Query, WebSocketContainer, NodeMetadata } from "./types";
 import { useTiledWebSocket } from "./streaming";
-import { v1Client } from "./tiled_api";
 
 const validQueryTypes = [
   "eq",
@@ -19,10 +19,12 @@ const validQueryTypes = [
   "like",
 ];
 
-// Retrieve set of search results from the API
-// @param searchParams - query parameters to execute in the search
-// @returns data - An array of run metadata for the results
-// @returns count - Total number of entries matching the search query
+/**
+ * Retrieve set of search results from the API
+ * @param searchParams - query parameters to execute in the search
+ * @returns data - An array of run metadata for the results
+ * @returns count - Total number of entries matching the search query
+ */
 export const getSearch = async (
   searchParams: {
     pageOffset: number;
@@ -30,18 +32,20 @@ export const getSearch = async (
     sortField: string | null;
     filters: Query[];
   },
-  { client }: { client?: AxiosInstance } = {},
+  { restClient: client }: { restClient?: AxiosInstance },
 ) => {
-  const client_ = client ?? v1Client;
   const params = prepareQueryParams(searchParams);
   // retrieve list of runs from the API
-  const response = await client_.get(`search/`, {
-    params: params,
-  });
-  return {
-    data: response.data.data,
-    count: response.data.meta.count,
-  };
+  if (client != null) {
+    const response = await client.get(`search/`, {
+      params: params,
+    });
+    return {
+      data: response.data.data,
+      count: response.data.meta.count,
+    };
+  }
+  return { data: null, count: 0 };
 };
 
 // Parse the query parameters needed for a search
@@ -158,8 +162,10 @@ export const useSearch = <M>(
   const countRef = useRef(0);
   const nodesRef = useRef(null);
   // Subscribe to websocket to know if we should refresh the query
-  const { payload, readyState, timestamp } =
-    useTiledWebSocket<WebSocketContainer<M>>(path);
+  const servers = useContext(TiledContext);
+  const { payload, readyState, timestamp } = useTiledWebSocket<
+    WebSocketContainer<M>
+  >(path, servers.runs);
   const webSocketSequence = payload?.sequence;
   // Get full search results over HTTP
   const filterEntries = Object.entries(filters ?? []);
@@ -167,12 +173,15 @@ export const useSearch = <M>(
   const { isLoading, error, data } = useQuery({
     queryFn: async () => {
       // await (new Promise(resolve => setTimeout(resolve, 2000)));
-      return await getSearch({
-        filters,
-        pageLimit,
-        pageOffset,
-        sortField,
-      });
+      return await getSearch(
+        {
+          filters,
+          pageLimit,
+          pageOffset,
+          sortField,
+        },
+        servers.runs,
+      );
     },
     queryKey: [
       "all-runs",

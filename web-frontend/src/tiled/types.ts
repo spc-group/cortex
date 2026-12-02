@@ -1,6 +1,7 @@
+import type { AxiosInstance } from "axios";
 import type { ROI } from "../plots";
-import { Location as ZarrLocation } from "zarrita";
 import type {
+  Location as ZarrLocation,
   Readable as ZarrReadable,
   Array as ZarrArray,
   DataType as ZarrDataType,
@@ -8,7 +9,6 @@ import type {
 } from "zarrita";
 
 // Type and interface declarations for the Tiled API client
-
 export interface Spec {
   name: string;
   version: string;
@@ -115,3 +115,11 @@ export interface StatsResult {
 // export type ZarrRoot = ZarrLocation<Map<string, TypedArray> | FetchStore>;
 export type ZarrRoot = ZarrLocation<ZarrReadable>;
 export type ZArray = ZarrArray<ZarrDataType | BigintDataType>;
+
+export interface ServerInfo {
+  baseUri: string;
+  path: string;
+  websocketsUri: string;
+  zarrRoot?: ZarrRoot;
+  restClient?: AxiosInstance;
+}

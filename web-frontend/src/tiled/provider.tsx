@@ -1,7 +1,9 @@
 import * as zarr from "zarrita";
+import type { AxiosInstance } from "axios";
+import axios from "axios";
 import type { ReactElement } from "react";
 
-import { TiledContext, ZarrRootContext, WebSocketContext } from "./context";
+import { TiledContext } from "./context";
 import type { ZarrRoot } from "./types";
 
 const trimLeadSlash = (value: string) => {
@@ -16,67 +18,86 @@ const trimSlashes = (value: string) => {
   return trimLeadSlash(trimEndSlash(value));
 };
 
-// Parse a Tiled path and extract semantic segments that can be reconstructed later
-const parseUriPath = (uri: URL) => {
-  let pathRoot, catalog;
-  [pathRoot, catalog] = uri.pathname.split("/api/v1");
-  catalog = catalog == null ? catalog : trimSlashes(catalog);
+// Parse a Tiled path and build client objects, etc
+const parseUriPath = (
+  uri: string | undefined,
+  zarrRoot: ZarrRoot | undefined,
+  axiosClient: AxiosInstance | undefined,
+) => {
+  const uri_ = uri != null ? uri : "http://localhost:8000";
+  // Parse the URI
+  let catalog;
+  const httpUri = new URL(uri_);
+  let pathRoot;
+  [pathRoot, catalog] = httpUri.pathname.split("/api/v1");
+  const catalogMatch = /^\/?metadata\/([^/?]+)\/?$/.exec(catalog);
+  catalog = catalogMatch == null ? "" : trimSlashes(catalogMatch[1]);
 
   // Make sure there's a trailing slash
   pathRoot = trimEndSlash(pathRoot);
+  httpUri.pathname = trimLeadSlash(`${pathRoot}/api/v1`);
+  const wsUri = new URL(uri_);
+  wsUri.protocol = httpUri.protocol === "http:" ? "ws" : "wss";
+  wsUri.pathname = `${httpUri.pathname}/stream/single`;
+  const zarrUri = new URL(uri_);
+  zarrUri.pathname = `${pathRoot}/zarr/v3`;
+
+  // Set up context for regular API queries
   return {
-    pathRoot,
-    apiVersion: "1",
-    catalog,
+    baseUri: httpUri.href,
+    path: catalog !== "" ? `/${catalog}` : "",
+    zarrRoot:
+      zarrRoot == null
+        ? zarr.root(new zarr.FetchStore(zarrUri.href))
+        : zarrRoot,
+    restClient:
+      axiosClient == null
+        ? axios.create({ baseURL: httpUri.href })
+        : axiosClient,
+    websocketsUri: wsUri.href,
   };
 };
 
-// Sets up the Tiled contexts with URI's for the various parts of the Tiled server
+/**
+ * Set up the Tiledcontext with URI's for the various parts of the
+ * Tiled server
+ *
+ * *uri* and, optionally *resultsUri* can either be simple server
+ * addresses (e.g. `"http://locahost:8000"`, or if the catalog is not
+ * at the root of the root of the tree they can be paths like
+ * `"http://localhost:8000/api/v1/metadata/raw"`, wherein `"raw"` will
+ * be used as a path prefix for all other queries.
+ *
+ * @param {string} uri - The base URI for the Tiled server.
+ * @param {string} resultsUri - The base URI for the Tiled server.
+ * @param {zarr.Group} zarrRoot - A zarr root to use for retrieving
+ *   zarr arrays. Intended for testing against local Zarrays.
+ */
 export const TiledProvider = ({
   uri,
+  resultsUri,
   children,
   zarrRoot,
+  axiosClient,
 }: {
-  children: ReactElement[] | ReactElement;
   uri?: string;
+  resultsUri?: string;
+  children: ReactElement[] | ReactElement;
   zarrRoot?: ZarrRoot;
+  axiosClient?: AxiosInstance;
 }) => {
-  // Parse the URI
-  let httpUri, wsUri, zarrUri, catalog, pathRoot;
-  if (uri != null) {
-    let apiVersion;
-    // Parse input URI to determine the actual server URIs
-    httpUri = new URL(uri);
-    ({ pathRoot, apiVersion, catalog } = parseUriPath(httpUri));
-    httpUri.pathname = trimLeadSlash(`${pathRoot}/api/v${apiVersion}`);
-    wsUri = new URL(uri);
-    wsUri.protocol = httpUri.protocol === "http:" ? "ws" : "wss";
-    wsUri.pathname = `${httpUri.pathname}/stream/single`;
-    zarrUri = new URL(uri);
-    zarrUri.pathname = `${pathRoot}/zarr/v3`;
-    if (catalog) {
-      zarrUri.pathname = `${zarrUri.pathname}/${catalog}`;
-    }
-  }
   // Mutliple wrapped contexts
   let element = children;
-  // Set up context for regular API queries
-  if (uri != null && httpUri != null && wsUri != null) {
-    const tiledInfo = {
-      baseUri: httpUri.href,
-      pathPrefix: catalog,
+  const runsServer = parseUriPath(uri, zarrRoot, axiosClient);
+  let tiledInfo;
+  if (resultsUri != null) {
+    tiledInfo = {
+      runs: runsServer,
+      results: parseUriPath(resultsUri, zarrRoot, axiosClient),
     };
-    element = (
-      <TiledContext value={tiledInfo}>
-        <WebSocketContext value={wsUri.href}>{element}</WebSocketContext>
-      </TiledContext>
-    );
+  } else {
+    tiledInfo = { runs: runsServer, results: runsServer };
   }
-  if (zarrRoot != null) {
-    element = <ZarrRootContext value={zarrRoot}>{element}</ZarrRootContext>;
-  } else if (zarrUri != null) {
-    const root = zarr.root(new zarr.FetchStore(zarrUri.href));
-    element = <ZarrRootContext value={root}>{element}</ZarrRootContext>;
-  }
+  element = <TiledContext value={tiledInfo}>{element}</TiledContext>;
   return element;
 };

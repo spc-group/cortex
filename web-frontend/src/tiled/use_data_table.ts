@@ -1,8 +1,9 @@
-import { useReducer, useRef } from "react";
+import { useContext, useReducer, useRef } from "react";
 import { Table } from "apache-arrow";
 import { useQuery } from "@tanstack/react-query";
 
 import type { Stream } from "../catalog/types";
+import { TiledContext } from "./context.ts";
 import type { WebSocketContainer as WebSocketNode } from "./types";
 import { useTiledWebSocket } from "./streaming.ts";
 import { getTableData } from "./tiled_api";
@@ -46,16 +47,18 @@ export const updateTableData = (table: Table, action: TableUpdate) => {
   return action.payload;
 };
 
-// A hook that provides the latest data from a given stream.
-// @param stream - The run stream that contains the data of interest
+/** A hook that provides the latest data from a given stream.
+ * @param { Stream } stream - The run stream that contains the data of interest.
+ */
 export const useDataTable = (stream: Stream) => {
+  const servers = useContext(TiledContext);
   // Keep track of which datasets we've seen already
   const sequenceNumbers = useRef<number[]>([]);
   // Get the past data with a regular HTTP GET request
   const path = [...stream.ancestors, stream.key].join("/");
   const { isLoading, data: httpData } = useQuery({
     queryFn: async () => {
-      const response = await getTableData(path);
+      const response = await getTableData(path, servers.runs);
       return response;
     },
     queryKey: ["table", stream.uid],
@@ -63,7 +66,10 @@ export const useDataTable = (stream: Stream) => {
   // Watch for updates via websocket
   const [table, dispatch] = useReducer(updateTableData, new Table());
   const wsUrl = [...stream.ancestors, stream.key, "internal"].join("/");
-  const { payload, readyState } = useTiledWebSocket<WebSocketTable>(wsUrl);
+  const { payload, readyState } = useTiledWebSocket<WebSocketTable>(
+    wsUrl,
+    servers.runs,
+  );
   // Update the running table based on most recent responses
   const hasNewHttpData =
     !sequenceNumbers.current.includes(-1) && httpData != null;

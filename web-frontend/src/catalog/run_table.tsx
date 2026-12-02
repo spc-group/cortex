@@ -175,7 +175,7 @@ export function Row({
   onSelect?: (uid: string, isSelected: boolean) => void;
   columns: TableColumn[];
 }) {
-  const apiUri = useContext(TiledContext);
+  const servers = useContext(TiledContext);
   // Handler for selecting a run
   const handleCheckboxChecked = (event: ChangeEvent<HTMLInputElement>) => {
     if (onSelect !== undefined) {
@@ -187,7 +187,7 @@ export function Row({
   const { isLoading, error, data } = useQuery({
     queryKey: ["api-info"],
     queryFn: async () => {
-      return await getApiInfo();
+      return await getApiInfo(servers.runs);
     },
   });
   const exportFormats = [];
@@ -228,9 +228,7 @@ export function Row({
   }
   // Prepare additional data
   const uid = run?.metadata?.start?.uid ?? "";
-  const path =
-    apiUri?.pathPrefix != null ? `${apiUri?.pathPrefix}/${run.uid}` : run.uid;
-  const runUri = `${apiUri.baseUri}/container/full/${path}`;
+  const runUri = `${servers.runs?.baseUri}/container/full${servers.runs?.path}/${run.uid}`;
   const specs = run.specs === undefined ? [] : run.specs;
   const specNames = specs.map((spec: Spec) => spec.name);
   const dataSpecs = ["XASRun"];

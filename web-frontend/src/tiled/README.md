@@ -37,8 +37,7 @@ Tools that apply to the API as a whole, and not any particular
 end-point. Includes things like:
 
 - getApiInfo - Retrieve root-level API information.
-- tiledUri - The URI to use for this server (set using the `VITE_TILED_URI` environment variable).
-- v1Client - An axios client to be used by other tools to perform HTTP requests.
+- tiledClient - Return an axios client to be used by other tools to perform HTTP requests.
 
 # `streaming.ts`
 

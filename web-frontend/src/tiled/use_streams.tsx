@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useContext } from "react";
 // import useWebSocket from "react-use-websocket";
 
 import type { Stream, DataKey } from "../catalog/types";
 import type { WebSocketContainer } from "./types";
 import { useTiledWebSocket } from "./streaming";
+import { TiledContext } from "./context";
 import { getStreams } from "./tiled_api.ts";
 
 export function streamsAreEqual(
@@ -42,8 +43,12 @@ interface WebSocketStream extends WebSocketContainer {
 
 export const useStreams = (uid: string) => {
   const [streams, setStreams] = useState<{ [key: string]: Stream }>({});
+  const servers = useContext(TiledContext);
   // Watch for new runs coming from websockets
-  const { payload, readyState } = useTiledWebSocket<WebSocketStream>(uid);
+  const { payload, readyState } = useTiledWebSocket<WebSocketStream>(
+    uid,
+    servers.runs,
+  );
   const wsStreams: { [key: string]: Stream } = {};
   if (payload?.type === "container-child-created") {
     wsStreams[payload.key] = {
@@ -61,7 +66,7 @@ export const useStreams = (uid: string) => {
   // Get streams by HTTP request to compare
   const { data: queryStreams, isLoading } = useQuery({
     queryFn: async () => {
-      return await getStreams(uid);
+      return await getStreams(uid, servers.runs);
     },
     queryKey: [uid],
   });

@@ -9,8 +9,9 @@ import BeamlineStatus25ID from "./beamlines/status_25id.tsx";
 import { BeamlineSummary } from "./beamlines/summary";
 import { LivePlot } from "./beamlines/liveplot";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { tiledHost } from "./tiled/tiled_api";
 import { TiledProvider } from "./tiled";
+
+const tiledHost = import.meta.env.VITE_TILED_URI ?? "http://127.0.0.1:0";
 
 const queryClient = new QueryClient();
 

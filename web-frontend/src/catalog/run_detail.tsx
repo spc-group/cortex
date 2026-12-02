@@ -1,9 +1,10 @@
 import { useParams } from "react-router";
+import { useContext } from "react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import { ErrorBoundary, getErrorMessage } from "react-error-boundary";
 
 import { RunPlots } from "./run_plots";
-import { useMetadata } from "../tiled";
+import { useMetadata, TiledContext } from "../tiled";
 import type { Run, RunMetadata } from "./types";
 import { ExitStatus } from "./exit_status";
 import { MetadataTree } from "./metadata_tree";
@@ -14,7 +15,8 @@ interface RunParams {
 
 export function RunDetail() {
   const { uid } = useParams<"uid">() as RunParams;
-  const { metadata } = useMetadata<RunMetadata>(uid);
+  const servers = useContext(TiledContext);
+  const { metadata } = useMetadata<RunMetadata>(uid, servers.runs);
   let run: Run | null = null;
   if (metadata != null) {
     run = {

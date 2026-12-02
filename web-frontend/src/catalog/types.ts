@@ -111,6 +111,20 @@ export interface Stream {
 }
 
 /**
+ * A set of results stored by e.g. oaty-bar
+ */
+export interface ResultSet {
+  ancestors: string[];
+  structure_family: string;
+  specs: Spec[];
+  data_keys: { [key: string]: DataKey };
+  hints: { [key: string]: { fields: string[] } };
+  time: number;
+  uid: string;
+  key: string;
+}
+
+/**
  * Describes a way to retrieve data from the API and produce a 1D array
  */
 export interface DataSource {

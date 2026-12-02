@@ -6,7 +6,7 @@ import { useState, useEffect, useContext } from "react";
 
 import { useMetadata } from "./metadata";
 import { useTiledWebSocket } from "./streaming";
-import { ZarrRootContext } from "./context";
+import { TiledContext } from "./context";
 import type { ArrayStructure, ZArray, WebSocketMessage } from "./types";
 
 interface WebSocketArray extends WebSocketMessage {
@@ -45,15 +45,16 @@ const fromBigIntArray = (src: NumericNdArray): NdArray => {
 
 export const useArrayZ = (path: string) => {
   const [zArr, setZArray] = useState<ZArray | undefined>(undefined);
-  const root = useContext(ZarrRootContext);
+  const servers = useContext(TiledContext);
+  const root = servers.runs.zarrRoot;
   if (root == null) {
     throw new Error(
       "A component using useArrayZ() must be wrapped in a TiledProvider",
     );
   }
   // Use the shape to listen for new frames
-  const { metadata } = useMetadata<object, ArrayStructure>(path);
-  const { payload } = useTiledWebSocket<WebSocketArray>(path);
+  const { metadata } = useMetadata<object, ArrayStructure>(path, servers.runs);
+  const { payload } = useTiledWebSocket<WebSocketArray>(path, servers.runs);
   let shape: number[] | undefined;
   if (payload?.type === "array-ref") {
     // Use the shape from the latest websocket update

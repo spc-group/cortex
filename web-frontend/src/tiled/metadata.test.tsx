@@ -38,6 +38,11 @@ vi.mock("@tanstack/react-query", async () => {
   };
 });
 
+let client: AxiosInstance;
+beforeEach(() => {
+  client = axios.create({ baseURL: mockUrl });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
   cleanup();
@@ -46,8 +51,16 @@ afterEach(() => {
 
 describe("useMetadata() hook", () => {
   const MockComponent = () => {
-    const { metadata, isLoading, readyState } =
-      useMetadata<RunMetadata>("catalog/scan");
+    const server = {
+      baseUri: "http://localhost:8000",
+      restClient: client,
+      path: "",
+      websocketsUri: "",
+    };
+    const { metadata, isLoading, readyState } = useMetadata<RunMetadata>(
+      "catalog/scan",
+      server,
+    );
     const runMetadata =
       metadata == null
         ? { start: { scan_name: "" } }
@@ -87,13 +100,9 @@ describe("useMetadata() hook", () => {
 });
 
 describe("getMetadata()", () => {
-  let client: AxiosInstance;
-  beforeEach(() => {
-    client = axios.create({ baseURL: mockUrl });
-  });
   it("returns the metadata", async () => {
     const md = await getMetadata("79344606-4efc-4fd3-8ee6-de0528e6577b", {
-      client: client,
+      restClient: client,
     });
     expect(md.id).toEqual("79344606-4efc-4fd3-8ee6-de0528e6577b");
     expect(md.attributes.metadata.start.uid).toEqual(

@@ -157,11 +157,12 @@ const SourcePicker = ({
   let newSources, newHints: Set<string>;
   const hints = useRef<Set<string>>(new Set());
   const sources = useRef<{ [key: string]: DataSource }>({});
+  const stream = streams?.[_streamName] ?? null;
+  // const {dataKeys: resultsDataKeys} = useResults(stream);
   if (_streamName === "") {
     newSources = {};
     newHints = new Set();
   } else {
-    const stream = streams[_streamName];
     // *dimensions* indicates we have scanning hints (e.g. x-axis),
     // *otherwise use stream hints
     if (dimensions == undefined) {

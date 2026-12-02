@@ -1,13 +1,15 @@
 import * as zarr from "zarrita";
+
 import * as ndzarr from "@zarrita/ndarray";
 import { backOff } from "exponential-backoff";
 import ndarray from "ndarray";
 import { sum } from "ndarray-ops";
 import type { ReadyState } from "react-use-websocket";
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 
 import type { ZArray } from "../tiled";
-import { WebSocketContext, decodeMsgPack, ZarrRootContext } from "../tiled";
+import { decodeMsgPack } from "../tiled";
+import type { ServerInfo } from "../tiled";
 import type { DataSource, Dataset } from "./types";
 import type { ROI } from "../plots";
 
@@ -58,17 +60,18 @@ function webSocketUrl(root: string, source: DataSource) {
 
 // A hook that looks up multiple sets of plotting data and packages it
 // into a consumable format.
-export const useDatasets = (sources: {
-  [key: string]: DataSource;
-}): {
+export const useDatasets = (
+  sources: { [key: string]: DataSource },
+  server: ServerInfo,
+): {
   datasets: { [key: string]: Dataset };
   isLoading: boolean;
   isStreaming: boolean;
   readyState?: ReadyState;
   error?: Error;
 } => {
-  const root = useContext(ZarrRootContext);
-  const wsRoot = useContext(WebSocketContext);
+  const root = server?.zarrRoot;
+  const wsRoot = server?.websocketsUri ?? "";
   const maxTasks = 12;
   const { requestLock, lockCount: taskCount } = useSemaphore(maxTasks);
   const [datasets, setDatasets] = useState<{ [key: string]: Dataset }>({});

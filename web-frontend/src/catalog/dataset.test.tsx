@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import * as zarr from "zarrita";
+import axios from "axios";
 import { expect, describe, beforeEach, afterEach, it } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 
@@ -62,7 +63,14 @@ describe("the useDatasets() hook", () => {
   }: {
     sources: { [key: string]: DataSource };
   }) => {
-    const { datasets, isLoading } = useDatasets(sources);
+    const server = {
+      baseUri: "",
+      path: "",
+      websocketsUri: "ws://localhost:0/api/v1/stream/single",
+      zarrRoot: root,
+      restClient: axios.create({ baseURL: "http://localhost:8000" }),
+    };
+    const { datasets, isLoading } = useDatasets(sources, server);
     return (
       <>
         <div>Loading: {JSON.stringify(isLoading)}</div>
