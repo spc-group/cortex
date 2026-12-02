@@ -45,7 +45,7 @@ const parseUriPath = (
   // Set up context for regular API queries
   return {
     baseUri: httpUri.href,
-    path: catalog !== "" ? `/${catalog}` : "",
+    path: catalog !== "" ? `${catalog}/` : "",
     zarrRoot:
       zarrRoot == null
         ? zarr.root(new zarr.FetchStore(zarrUri.href))

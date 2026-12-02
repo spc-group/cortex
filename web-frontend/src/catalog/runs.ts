@@ -1,6 +1,7 @@
+import { useContext } from "react";
 import type { ReadyState } from "react-use-websocket";
 
-import { useSearch } from "../tiled";
+import { useSearch, TiledContext } from "../tiled";
 import type { Run, RunMetadata } from "./types";
 import type { Query } from "../tiled/types";
 
@@ -25,7 +26,8 @@ export const useRuns = ({
   readyState: ReadyState;
   timestamp: number;
 } => {
-  const path = "";
+  const servers = useContext(TiledContext);
+  const path = servers.runs.path;
   const { data, ...rest } = useSearch<RunMetadata>(path, {
     pageOffset: pageOffset,
     pageLimit: pageLimit,
@@ -35,10 +37,12 @@ export const useRuns = ({
   // Convert to internal Run structure
   const runs =
     data?.map((node): Run => {
+      const uid = node.attributes.metadata.start.uid;
+      const ancestors = node.attributes.ancestors;
       return {
         metadata: node.attributes.metadata,
-        uid: node.attributes.metadata.start.uid,
-        path: node.attributes.ancestors.join("/"),
+        uid: uid,
+        path: [...ancestors, uid].join("/"),
         structure_family: node.attributes.structure_family,
         specs: node.attributes.specs,
         structure: node.attributes.structure,

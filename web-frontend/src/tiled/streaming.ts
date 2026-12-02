@@ -56,8 +56,7 @@ export const useTiledWebSocket = <T>(
   server: { websocketsUri: string; path: string },
 ) => {
   const wsRoot = server.websocketsUri;
-  const prefix = server.path;
-  const wsUrl = `${wsRoot}${prefix}/${path}?envelope_format=msgpack`;
+  const wsUrl = `${wsRoot}/${path}?envelope_format=msgpack`;
   const { lastMessage, readyState } = useWebSocket<T>(wsUrl, {
     retryOnError: true,
     reconnectAttempts: 10,

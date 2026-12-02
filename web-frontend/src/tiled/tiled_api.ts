@@ -68,19 +68,19 @@ type APIDatum = {
 };
 
 export const getStreams = async (
-  uid: string,
+  path: string,
   { restClient: client }: { restClient?: AxiosInstance },
 ): Promise<{ [key: string]: Stream }> => {
   if (client == null) {
     return {};
   }
-  const { data } = await client.get<{ data: APIDatum[] }>(`search/${uid}`);
+  const { data } = await client.get<{ data: APIDatum[] }>(`search/${path}`);
   // Check if we are reading a legacy run with the old "streams" namespace
   let streamData = data.data;
   const streamNames = streamData.map((child: APIDatum) => child.id);
   const hasStreamsNamespace = JSON.stringify(streamNames) === '["streams"]';
   if (hasStreamsNamespace) {
-    const { data } = await client.get(`search/${uid}/streams`);
+    const { data } = await client.get(`search/${path}/streams`);
     streamData = data.data;
   }
   // Convert to the internal Stream interface

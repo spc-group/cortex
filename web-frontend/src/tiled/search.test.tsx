@@ -28,6 +28,7 @@ describe("getSearch() API call", () => {
       { type: "eq", key: "stop.exit_status", value: "success" },
     ];
     const { data } = await getSearch(
+      "",
       {
         pageOffset: 10,
         pageLimit: 20,

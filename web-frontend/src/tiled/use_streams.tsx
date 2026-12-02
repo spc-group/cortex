@@ -41,18 +41,18 @@ interface WebSocketStream extends WebSocketContainer {
   };
 }
 
-export const useStreams = (uid: string) => {
+export const useStreams = (path: string) => {
   const [streams, setStreams] = useState<{ [key: string]: Stream }>({});
   const servers = useContext(TiledContext);
   // Watch for new runs coming from websockets
   const { payload, readyState } = useTiledWebSocket<WebSocketStream>(
-    uid,
+    path,
     servers.runs,
   );
   const wsStreams: { [key: string]: Stream } = {};
   if (payload?.type === "container-child-created") {
     wsStreams[payload.key] = {
-      ancestors: [uid],
+      ancestors: path.split("/"),
       structure_family: payload.structure_family ?? "",
       specs: payload.specs,
       data_keys: payload.metadata?.data_keys ?? {},
@@ -66,9 +66,9 @@ export const useStreams = (uid: string) => {
   // Get streams by HTTP request to compare
   const { data: queryStreams, isLoading } = useQuery({
     queryFn: async () => {
-      return await getStreams(uid, servers.runs);
+      return await getStreams(path, servers.runs);
     },
-    queryKey: [uid],
+    queryKey: [path],
   });
   // Check if the combined streams are different than what we had before
   const newStreams: { [key: string]: Stream } = {

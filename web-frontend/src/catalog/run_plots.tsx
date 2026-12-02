@@ -48,7 +48,6 @@ const sourceSignalName = (source: DataSource): string => {
  * A component that shows all the plots for a given bluesky run.
  */
 export const RunPlots = ({ run }: { run: Run }) => {
-  const uid = run.uid;
   const servers = useContext(TiledContext);
   const [lineInfos, setLineInfos] = useState<LineInfo[]>([]);
 
@@ -102,8 +101,7 @@ export const RunPlots = ({ run }: { run: Run }) => {
   };
 
   // Retrieve metadata and data keys for this dataset
-  const { metadata } = useMetadata<RunMetadata>(uid, servers.runs);
-
+  const { metadata } = useMetadata<RunMetadata>(run.path, servers.runs);
   /**
    * Come up with a unique ID for this dataset, including ROI
    */
@@ -136,7 +134,7 @@ export const RunPlots = ({ run }: { run: Run }) => {
   } = useDatasets(sources, servers.runs);
   let plotTitle: string;
   let plotSubtitle: string;
-  if (uid === undefined) {
+  if (run.uid === undefined) {
     return (
       <div role="alert" className="m-2 alert alert-error alert-soft">
         <span>

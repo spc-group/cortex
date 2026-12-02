@@ -119,7 +119,7 @@ describe("the TiledProvider component", () => {
     expect(screen.getByTestId("zarr-uri").innerHTML).toEqual(
       "http://localhost:0/path_root/zarr/v3",
     );
-    expect(screen.getByTestId("catalog").innerHTML).toEqual("/thecatalog");
+    expect(screen.getByTestId("catalog").innerHTML).toEqual("thecatalog/");
   });
   it("parses the results URI path", () => {
     // We should be able to use something like
@@ -138,7 +138,7 @@ describe("the TiledProvider component", () => {
     expect(screen.getByTestId("zarr-uri").innerHTML).toEqual(
       "http://localhost:0/path_root/zarr/v3",
     );
-    expect(screen.getByTestId("catalog").innerHTML).toEqual("/myresults");
+    expect(screen.getByTestId("catalog").innerHTML).toEqual("myresults/");
   });
   it("uses the baseUri for results", () => {
     // We should be able to use something like
@@ -157,6 +157,6 @@ describe("the TiledProvider component", () => {
     expect(screen.getByTestId("zarr-uri").innerHTML).toEqual(
       "http://localhost:0/path_root/zarr/v3",
     );
-    expect(screen.getByTestId("catalog").innerHTML).toEqual("/mycatalog");
+    expect(screen.getByTestId("catalog").innerHTML).toEqual("mycatalog/");
   });
 });

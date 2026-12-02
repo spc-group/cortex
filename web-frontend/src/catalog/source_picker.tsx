@@ -141,7 +141,7 @@ const SourcePicker = ({
   rois: { [key: string]: ROI[] };
 }) => {
   const signalNames = useRef<Set<string>>(new Set());
-  const { streams } = useStreams(run.uid);
+  const { streams } = useStreams(run.path);
   const streamNames = Object.keys(streams);
   const [activeStream, setActiveStream] = useLastChoice<string>(
     "",
@@ -520,7 +520,7 @@ export const SingleRunPicker = ({
   const [linkStreams, setLinkStreams] = useState<boolean>(true);
   const [hinted, setHinted] = useState<boolean>(true);
   const [numRows, setNumRows] = useState<number>(1);
-  const { streams } = useStreams(run.uid);
+  const { streams } = useStreams(run.path);
   const streamNames = Object.keys(streams);
   const [globalStream, setGlobalStream] = useLastChoice<string>(
     streamNames[0],

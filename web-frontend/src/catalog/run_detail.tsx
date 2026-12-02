@@ -16,13 +16,16 @@ interface RunParams {
 export function RunDetail() {
   const { uid } = useParams<"uid">() as RunParams;
   const servers = useContext(TiledContext);
-  const { metadata } = useMetadata<RunMetadata>(uid, servers.runs);
+  const { metadata } = useMetadata<RunMetadata>(
+    `${servers.runs.path}${uid}`,
+    servers.runs,
+  );
   let run: Run | null = null;
   if (metadata != null) {
     run = {
       metadata: metadata.attributes.metadata,
       uid: metadata.attributes.metadata.start.uid,
-      path: metadata.attributes.ancestors.join("/"),
+      path: [...metadata.attributes.ancestors, uid].join("/"),
       structure_family: metadata.attributes.structure_family,
       specs: metadata.attributes.specs,
       structure: metadata.attributes.structure,

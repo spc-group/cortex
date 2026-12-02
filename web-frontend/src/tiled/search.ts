@@ -26,6 +26,7 @@ const validQueryTypes = [
  * @returns count - Total number of entries matching the search query
  */
 export const getSearch = async (
+  path: string,
   searchParams: {
     pageOffset: number;
     pageLimit: number;
@@ -37,7 +38,7 @@ export const getSearch = async (
   const params = prepareQueryParams(searchParams);
   // retrieve list of runs from the API
   if (client != null) {
-    const response = await client.get(`search/`, {
+    const response = await client.get(`search/${path}`, {
       params: params,
     });
     return {
@@ -174,6 +175,7 @@ export const useSearch = <M>(
     queryFn: async () => {
       // await (new Promise(resolve => setTimeout(resolve, 2000)));
       return await getSearch(
+        path,
         {
           filters,
           pageLimit,
