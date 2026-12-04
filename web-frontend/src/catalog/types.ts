@@ -110,15 +110,23 @@ export interface Stream {
   key: string;
 }
 
+export interface ResultMetadata {
+  data_keys: { [key: string]: DataKey };
+  source_path: string;
+  uid: string;
+  time: number;
+  hints: string[];
+}
+
 /**
  * A set of results stored by e.g. oaty-bar
  */
 export interface ResultSet {
   ancestors: string[];
-  structure_family: string;
+  structureFamily: string;
   specs: Spec[];
-  data_keys: { [key: string]: DataKey };
-  hints: { [key: string]: { fields: string[] } };
+  dataKeys: { [key: string]: DataKey };
+  hints: string[];
   time: number;
   uid: string;
   key: string;

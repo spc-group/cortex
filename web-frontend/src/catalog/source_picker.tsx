@@ -4,11 +4,12 @@ import { InlineMath } from "react-katex";
 import { isEqual } from "lodash";
 
 import type { ROI } from "../plots";
-import type { Run, LineInfo, DataSource } from "./types";
+import type { Run, LineInfo, DataSource, DataKey } from "./types";
 import { Operation } from "./types";
 import { signalSources } from "./signal";
 import { useStreams } from "../tiled";
 import { useLastChoice } from "../plots";
+import { useResults } from "./use_results";
 
 type Axis = "x" | "s" | "r";
 
@@ -158,6 +159,13 @@ const SourcePicker = ({
   const hints = useRef<Set<string>>(new Set());
   const sources = useRef<{ [key: string]: DataSource }>({});
   const stream = streams?.[_streamName] ?? null;
+  const { results } = useResults(stream);
+  const resultEntries = Object.values(results)
+    .filter((result) => result != null)
+    .map((result) => Object.entries(result.dataKeys));
+  const resultDataKeys: { [k: string]: DataKey } = Object.fromEntries(
+    resultEntries.flat(),
+  );
   // const {dataKeys: resultsDataKeys} = useResults(stream);
   if (_streamName === "") {
     newSources = {};
@@ -182,12 +190,22 @@ const SourcePicker = ({
           .flat(),
       );
     }
-    newSources = signalSources(
+    const runSources = signalSources(
       stream?.data_keys ?? {},
       useHints ? [...newHints] : null,
       rois,
       stream,
     );
+    const resultSources = signalSources(
+      resultDataKeys,
+      useHints ? [] : null,
+      rois,
+      stream,
+    );
+    newSources = {
+      ...runSources,
+      ...resultSources,
+    };
   }
   // We only want to update these aggregates when they change to let
   // them be dependencies.

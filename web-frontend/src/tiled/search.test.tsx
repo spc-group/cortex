@@ -16,12 +16,12 @@ afterEach(() => {
   tiledServer.resetHandlers();
 });
 
-describe("getSearch() API call", () => {
-  let client: AxiosInstance;
-  beforeEach(() => {
-    client = axios.create({ baseURL: mockUrl });
-  });
+let client: AxiosInstance;
+beforeEach(() => {
+  client = axios.create({ baseURL: mockUrl });
+});
 
+describe("getSearch() API call", () => {
   it("returns the right number of runs", async () => {
     const filters = [
       { type: "eq", key: "start.uid", value: "58839482" },
@@ -227,12 +227,21 @@ vi.mock("@tanstack/react-query", async () => {
 
 describe("useSearch() hook", () => {
   const MockComponent = () => {
-    const { data, count } = useSearch("catalog", {
-      sortField: "",
-      pageLimit: 100,
-      pageOffset: 0,
-      filters: [],
-    });
+    const { data, count } = useSearch(
+      "catalog",
+      {
+        sortField: "",
+        pageLimit: 100,
+        pageOffset: 0,
+        filters: [],
+      },
+      {
+        restClient: client,
+        baseUri: "http://locahost:0",
+        path: "",
+        websocketsUri: "ws://localhost:0",
+      },
+    );
     const datum: { id?: string } = data == null ? {} : data[0];
     return (
       <>

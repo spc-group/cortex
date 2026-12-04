@@ -28,12 +28,16 @@ export const useRuns = ({
 } => {
   const servers = useContext(TiledContext);
   const path = servers.runs.path;
-  const { data, ...rest } = useSearch<RunMetadata>(path, {
-    pageOffset: pageOffset,
-    pageLimit: pageLimit,
-    sortField: sortField,
-    filters: filters,
-  });
+  const { data, ...rest } = useSearch<RunMetadata>(
+    path,
+    {
+      pageOffset: pageOffset,
+      pageLimit: pageLimit,
+      sortField: sortField,
+      filters: filters,
+    },
+    servers.runs,
+  );
   // Convert to internal Run structure
   const runs =
     data?.map((node): Run => {

@@ -75,6 +75,12 @@ vi.mock("../tiled/use_data_table", () => {
     },
   };
 });
+vi.mock("./use_results", async (importOriginal) => {
+  return {
+    ...(await importOriginal()),
+    useResults: () => ({ results: {}, isLoading: false, readyState: 0 }),
+  };
+});
 
 let root;
 beforeEach(async () => {

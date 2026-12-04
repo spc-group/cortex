@@ -59,6 +59,12 @@ vi.mock("../tiled", async (importOriginal) => {
     }),
   };
 });
+vi.mock("./use_results", async (importOriginal) => {
+  return {
+    ...(await importOriginal()),
+    useResults: () => ({ results: {}, isLoading: false, readyState: 0 }),
+  };
+});
 
 const Component = () => {
   const run: Run = {

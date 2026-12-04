@@ -1,10 +1,14 @@
-import { useRef, useContext } from "react";
+import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReadyState } from "react-use-websocket";
 import type { AxiosInstance } from "axios";
-import { TiledContext } from ".";
 
-import type { Query, WebSocketContainer, NodeMetadata } from "./types";
+import type {
+  Query,
+  WebSocketContainer,
+  NodeMetadata,
+  ServerInfo,
+} from "./types";
 import { useTiledWebSocket } from "./streaming";
 
 const validQueryTypes = [
@@ -150,6 +154,7 @@ export const useSearch = <M>(
     pageOffset: number;
     filters: Query[];
   },
+  server: ServerInfo,
 ): {
   // Return type
   data: NodeMetadata<M>[] | null;
@@ -163,10 +168,9 @@ export const useSearch = <M>(
   const countRef = useRef(0);
   const nodesRef = useRef(null);
   // Subscribe to websocket to know if we should refresh the query
-  const servers = useContext(TiledContext);
   const { payload, readyState, timestamp } = useTiledWebSocket<
     WebSocketContainer<M>
-  >(path, servers.runs);
+  >(path, server);
   const webSocketSequence = payload?.sequence;
   // Get full search results over HTTP
   const filterEntries = Object.entries(filters ?? []);
@@ -182,7 +186,7 @@ export const useSearch = <M>(
           pageOffset,
           sortField,
         },
-        servers.runs,
+        server,
       );
     },
     queryKey: [

@@ -19,7 +19,9 @@ export const LivePlot = () => {
     <>
       <BeamlineHeader title={beamlineId ?? "No beamline"} />
       <div className="m-3">
-      <MetadataTable metadata={run?.metadata ?? {start: {time: 0, uid: "<None>"}}} />
+        <MetadataTable
+          metadata={run?.metadata ?? { start: { time: 0, uid: "<None>" } }}
+        />
         {run == null ? (
           <></>
         ) : (
